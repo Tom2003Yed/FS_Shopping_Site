@@ -4,7 +4,7 @@ import dotenv from 'dotenv'
 
 dotenv.config();
 
-const PORT = process.env.PORT ?? 3000;
+const PORT = process.env.PORT || 3000;
 const app: Express = express();
 
 app.use(express.json());
@@ -15,9 +15,13 @@ if (!mongoUri) {
 }
 
 const connectDB = async (uri: string): Promise<void> => {
-    await mongoose.connect(mongoUri);
+    await mongoose.connect(uri);
     console.log('Connected to mongoose');
 }
+
+app.get('/check', (req, res) => {
+    res.status(200).json({ ok: true, message: 'Server is working!' });
+})
 
 const startServer = async (): Promise<void> => {
     try {
@@ -28,11 +32,8 @@ const startServer = async (): Promise<void> => {
         })
     } catch (err) {
         console.log('Failed to start server:', err);
+        throw err;
     }
 }
-
-app.get('/check', (req, res) => {
-    res.status(200).json({ ok: true, message: 'Server is working!' });
-})
 
 startServer();
