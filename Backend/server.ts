@@ -19,6 +19,18 @@ const connectDB = async (uri: string): Promise<void> => {
     console.log('Connected to mongoose');
 }
 
+const productSchema = new mongoose.Schema({
+    name: { type: String, required: true },
+    category: { type: String, required: true },
+    price: { type: Number, required: true },
+    stock: { type: Number, required: true },
+    imageUrl: { type: String, required: true }
+}, {
+    timestamps: true
+})
+
+const ProductModel = mongoose.model('Product', productSchema);
+
 app.get('/check', (req, res) => {
     res.status(200).json({ ok: true, message: 'Server is working!' });
 })
