@@ -31,8 +31,45 @@ const productSchema = new mongoose.Schema({
 
 const ProductModel = mongoose.model('Product', productSchema);
 
-app.get('/check', (req, res) => {
-    res.status(200).json({ ok: true, message: 'Server is working!' });
+app.get('/products', async (req, res) => {
+    try {
+        const products = await ProductModel.find();
+        res.json(products);
+    } catch (err) {
+        console.error('Error fetching products in - GET/products:', err);
+        res.status(500).json({ message: 'Failed to fetch products' });
+    }
+})
+
+app.post('/products', async (req, res) => {
+    try {
+        const product = req.body;
+        const newProduct = await ProductModel.create({
+            name: product.name,
+            category: product.category,
+            price: product.price,
+            stock: product.stock,
+            imageUrl: product.imageUrl
+        })
+        res.json(newProduct);
+    } catch (err) {
+        console.error('Error creating product in - POST/products:', err)
+        res.status(400).json({ message: 'Failed to create product' })
+    }
+})
+
+app.post('/products/group', async (req, res) => {
+    try {
+        const products = req.body;
+        if (!Array.isArray(products) || products.length === 0) {
+            return res.status(400).json({ message: 'Expected a non-empty array of products!' });
+        }
+        const createdProducts = await ProductModel.insertMany(products);
+        res.json({ newProducts: createdProducts, message: 'Success' });
+    } catch (err) {
+        console.error('Error creating product in - POST/products/group:', err)
+        res.status(400).json({ message: 'Failed to create products' })
+    }
 })
 
 const startServer = async (): Promise<void> => {
