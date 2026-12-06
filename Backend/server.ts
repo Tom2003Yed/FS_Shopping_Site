@@ -31,13 +31,19 @@ const productSchema = new mongoose.Schema({
 
 const ProductModel = mongoose.model('Product', productSchema);
 
-app.get('/products', async (req, res) => {
+
+
+app.post('/products/group', async (req, res) => {
     try {
-        const products = await ProductModel.find();
-        res.json(products);
+        const products = req.body;
+        if (!Array.isArray(products) || products.length === 0) {
+            return res.status(400).json({ message: 'Expected a non-empty array of products!' });
+        }
+        const createdProducts = await ProductModel.insertMany(products);
+        res.json({ newProducts: createdProducts, message: 'Success' });
     } catch (err) {
-        console.error('Error fetching products in - GET/products:', err);
-        res.status(500).json({ message: 'Failed to fetch products' });
+        console.error('Error creating product in - POST/products/group:', err)
+        res.status(400).json({ message: 'Failed to create products' })
     }
 })
 
@@ -58,19 +64,144 @@ app.post('/products', async (req, res) => {
     }
 })
 
-app.post('/products/group', async (req, res) => {
+app.patch('/products/group', async (req, res) => {
     try {
-        const products = req.body;
-        if (!Array.isArray(products) || products.length === 0) {
-            return res.status(400).json({ message: 'Expected a non-empty array of products!' });
+        const { filter, update } = req.body;
+
+        if (!filter || !update) {
+            return res.status(400).json({ message: 'Both filter and update are required' });
         }
-        const createdProducts = await ProductModel.insertMany(products);
-        res.json({ newProducts: createdProducts, message: 'Success' });
-    } catch (err) {
-        console.error('Error creating product in - POST/products/group:', err)
-        res.status(400).json({ message: 'Failed to create products' })
+
+        const updateProducts = await ProductModel.updateMany(
+            filter,
+            { $set: update },
+            { runValidators: true }
+        );
+        res.json({
+            matchedCount: updateProducts.matchedCount,
+            modifiedCount: updateProducts.modifiedCount
+        });
+    } catch (err: any) {
+        if (err.name === 'ValidationError' || err.name === 'CastError') {
+            return res.status(400).json({ message: 'Invalid update data' });
+        }
+        console.error('Error Updating many products in - PATCH/products/group:', err);
+        res.status(500).json({ message: 'Failed to update many products' });
     }
 })
+
+app.patch('/products/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'Invalid ID format' });
+        }
+
+        const updatedProduct = await ProductModel.findByIdAndUpdate(
+            id,
+            { $set: req.body },
+            { new: true, runValidators: true }
+        );
+
+        if (!updatedProduct) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        res.json(updatedProduct);
+    } catch (err: any) {
+        if (err.name === 'ValidationError' || err.name === 'CastError') {
+            return res.status(400).json({ message: 'Invalid update data' });
+        }
+        console.error('Error Updating one product in - PATCH/products/:id:', err);
+        res.status(500).json({ message: 'Failed to update one product' });
+    }
+})
+
+app.delete('/products/group', async (req, res) => {
+    try {
+        const { filter } = req.body;
+        if (!filter || !Object.keys(filter).length) {
+            return res.status(400).json({ message: 'Filter is required' });
+        }
+
+        const deleteProducts = await ProductModel.deleteMany(filter);
+        res.json({ message: 'Products deleted successfully', deleteProducts });
+    } catch (err) {
+        console.error('Error deleting many products in - DELETE/products/group:', err);
+        res.status(500).json({ message: 'Failed to delete many products' });
+    }
+})
+
+app.delete('/products/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'Invalid ID format' });
+        }
+
+        const deleteProduct = await ProductModel.findByIdAndDelete(id);
+
+        if (!deleteProduct) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        res.json({ message: 'Product deleted successfully', deleteProduct });
+    } catch (err) {
+        console.error('Error deleting one product in - DELETE/products/:id:', err);
+        res.status(500).json({ message: 'Failed to delete one product' });
+    }
+})
+
+app.get('/products/category/:category', async (req, res) => {
+    try {
+        const { category } = req.params;
+        const foundProducts = await ProductModel.find({ category });
+
+        if (foundProducts.length === 0) {
+            return res.json({ message: 'No products in this category. check your category name or spelling' });
+        }
+
+        res.json(foundProducts);
+    } catch (err) {
+        console.error('Error fetching products by category in - GET/products/category/:category:', err);
+        res.status(500).json({ message: 'Failed to fetch products by category' });
+    }
+})
+
+app.get('/products/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ message: 'Invalid ID format' });
+        }
+
+        const foundProduct = await ProductModel.findById(id); // ProductModel.findOne({_id: id}) ...אותו דבר...
+
+        if (!foundProduct) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        res.json(foundProduct);
+    } catch (err) {
+        console.error('Error fetching one product in - GET/products/:id:', err);
+        res.status(500).json({ message: 'Failed to fetch one product' });
+    }
+})
+
+app.get('/products', async (req, res) => {
+    try {
+        const products = await ProductModel.find();
+        res.json(products);
+    } catch (err) {
+        console.error('Error fetching products in - GET/products:', err);
+        res.status(500).json({ message: 'Failed to fetch products' });
+    }
+})
+
+
 
 const startServer = async (): Promise<void> => {
     try {
