@@ -1,6 +1,8 @@
-import express, { Express } from 'express'
+import express, { Express } from 'express';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv'
+import { checkPostgresConnection, usersPool } from './postgres';
+import bcrypt from 'bcrypt';
 
 dotenv.config();
 
@@ -203,8 +205,50 @@ app.get('/products', async (req, res) => {
 
 
 
+
+
+
+
+app.post('/auth/register', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({ message: 'email and password are required' });
+        }
+
+        const existingUser = await usersPool.query(
+            'SELECT id FROM users WHERE email = $1',
+            [email]
+        );
+
+        if (existingUser.rows.length > 0) {
+            return res.status(409).json({ message: 'User with this email already exists' });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        const createdUser = await usersPool.query(
+            `INSERT INTO users (email, password_hash)
+     VALUES ($1, $2)
+     RETURNING id, email, role, wallet_balance, created_at`,
+            [email, passwordHash]
+        );
+        return res.status(201).json({
+            message: 'User registered successfully',
+            user: createdUser.rows[0]
+        });
+    } catch (err) {
+        console.error('Error in - POST/auth/register:', err);
+        res.status(500).json({ message: 'Failed to register user' });
+    }
+})
+
+
+
 const startServer = async (): Promise<void> => {
     try {
+        await checkPostgresConnection();
         await connectDB(mongoUri);
 
         app.listen(PORT, () => {
