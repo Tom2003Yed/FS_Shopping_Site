@@ -244,6 +244,19 @@ app.post('/auth/register', async (req, res) => {
     }
 })
 
+app.post('/auth/login', async (req, res) => {
+    const {email, password} = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+
+    const result = await usersPool.query(
+    'SELECT id, email, password_hash, role, wallet_balance FROM users WHERE email = $1',
+      [email]
+    )
+})
+
 
 
 const startServer = async (): Promise<void> => {
@@ -252,7 +265,9 @@ const startServer = async (): Promise<void> => {
         await connectDB(mongoUri);
 
         app.listen(PORT, () => {
-            console.log(`Server is Running on port ${PORT}`);
+            setTimeout(() => {
+                console.log(`Server is Running on port ${PORT}`);
+            }, 500);
         })
     } catch (err) {
         console.log('Failed to start server:', err);
