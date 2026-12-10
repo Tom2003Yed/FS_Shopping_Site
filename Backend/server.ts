@@ -215,7 +215,7 @@ app.post('/auth/register', async (req, res) => {
 
         if (!email || !password) {
             return res.status(400).json({ message: 'email and password are required' });
-        }
+        };
 
         const existingUser = await usersPool.query(
             'SELECT id FROM users WHERE email = $1',
@@ -224,7 +224,7 @@ app.post('/auth/register', async (req, res) => {
 
         if (existingUser.rows.length > 0) {
             return res.status(409).json({ message: 'User with this email already exists' });
-        }
+        };
 
         const passwordHash = await bcrypt.hash(password, 10);
 
@@ -241,20 +241,44 @@ app.post('/auth/register', async (req, res) => {
     } catch (err) {
         console.error('Error in - POST/auth/register:', err);
         res.status(500).json({ message: 'Failed to register user' });
-    }
+    };
 })
 
 app.post('/auth/login', async (req, res) => {
-    const {email, password} = req.body;
+    try {
+        const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required' });
-    }
+        if (!email || !password) {
+            return res.status(400).json({ message: 'Email and password are required' });
+        };
 
-    const result = await usersPool.query(
-    'SELECT id, email, password_hash, role, wallet_balance FROM users WHERE email = $1',
-      [email]
-    )
+        const result = await usersPool.query(
+            'SELECT id, email, password_hash, role, wallet_balance FROM users WHERE email = $1',
+            [email]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({ message: 'Invalid email or password' });
+        };
+
+        const user = result.rows[0];
+
+        const passwordMatch = await bcrypt.compare(password, user.password_hash);
+
+        if (!passwordMatch) {
+            return res.status(401).json({ message: 'Invalid email or password' });
+        };
+
+        const { password_hash, ...safeUser } = user;
+
+        res.json({
+            message: 'Login successful',
+            user: safeUser
+        });
+    } catch (err) {
+        console.error('Error in - POST/auth/login', err);
+        res.status(500).json({ message: 'Failed to login user' });
+    };
 })
 
 
@@ -267,7 +291,7 @@ const startServer = async (): Promise<void> => {
         app.listen(PORT, () => {
             setTimeout(() => {
                 console.log(`Server is Running on port ${PORT}`);
-            }, 500);
+            }, 700);
         })
     } catch (err) {
         console.log('Failed to start server:', err);
