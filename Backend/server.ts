@@ -1,8 +1,9 @@
-import express, { Express } from 'express';
+import express, { Express, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv'
 import { checkPostgresConnection, usersPool } from './postgres';
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 
 dotenv.config();
 
@@ -14,6 +15,11 @@ app.use(express.json());
 const mongoUri = process.env.MONGO_URI;
 if (!mongoUri) {
     throw new Error('MONGO_URI is missing!');
+}
+
+const JWT = process.env.JWT_SECRET;
+if (!JWT) {
+    throw new Error('JWT_SECRET is missing!');
 }
 
 const connectDB = async (uri: string): Promise<void> => {
@@ -35,7 +41,28 @@ const ProductModel = mongoose.model('Product', productSchema);
 
 
 
-app.post('/products/group', async (req, res) => {
+const authenticateToken = (req: Request, res: Response, next: NextFunction) => {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.startsWith('Bearer ')
+        ? authHeader.split(' ')[1]
+        : null;
+
+    if (!token) {
+        return res.status(401).json({ message: 'Access token is missing' });
+    };
+
+    try {
+        jwt.verify(token, JWT);
+        next();
+    } catch (err) {
+        console.error('Error in authenticateToken function', err);
+        return res.status(401).json({ message: 'Invalid or expired token' });
+    };
+};
+
+
+
+app.post('/products/group', authenticateToken, async (req, res) => {
     try {
         const products = req.body;
         if (!Array.isArray(products) || products.length === 0) {
@@ -49,7 +76,7 @@ app.post('/products/group', async (req, res) => {
     }
 })
 
-app.post('/products', async (req, res) => {
+app.post('/products', authenticateToken, async (req, res) => {
     try {
         const product = req.body;
         const newProduct = await ProductModel.create({
@@ -66,7 +93,7 @@ app.post('/products', async (req, res) => {
     }
 })
 
-app.patch('/products/group', async (req, res) => {
+app.patch('/products/group', authenticateToken, async (req, res) => {
     try {
         const { filter, update } = req.body;
 
@@ -92,7 +119,7 @@ app.patch('/products/group', async (req, res) => {
     }
 })
 
-app.patch('/products/:id', async (req, res) => {
+app.patch('/products/:id', authenticateToken, async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -120,7 +147,7 @@ app.patch('/products/:id', async (req, res) => {
     }
 })
 
-app.delete('/products/group', async (req, res) => {
+app.delete('/products/group', authenticateToken, async (req, res) => {
     try {
         const { filter } = req.body;
         if (!filter || !Object.keys(filter).length) {
@@ -135,7 +162,7 @@ app.delete('/products/group', async (req, res) => {
     }
 })
 
-app.delete('/products/:id', async (req, res) => {
+app.delete('/products/:id', authenticateToken, async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -266,13 +293,20 @@ app.post('/auth/login', async (req, res) => {
         const passwordMatch = await bcrypt.compare(password, user.password_hash);
 
         if (!passwordMatch) {
-            return res.status(401).json({ message: 'Invalid email or password' });
+            return res.status(401).json({ message: 'Incorrect password' });
         };
+
+        const token = jwt.sign(
+            { userId: user.id, role: user.role },
+            JWT,
+            { expiresIn: '1d' }
+        );
 
         const { password_hash, ...safeUser } = user;
 
         res.json({
             message: 'Login successful',
+            token,
             user: safeUser
         });
     } catch (err) {
