@@ -123,7 +123,7 @@ app.patch('/products/:id', authenticateToken, async (req, res) => {
     try {
         const { id } = req.params;
 
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ message: 'Invalid ID format' });
         }
 
@@ -166,7 +166,7 @@ app.delete('/products/:id', authenticateToken, async (req, res) => {
     try {
         const { id } = req.params;
 
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (typeof id !== 'string' || !mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ message: 'Invalid ID format' });
         }
 
