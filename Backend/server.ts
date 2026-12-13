@@ -24,10 +24,12 @@ if (!JWT) {
     throw new Error('JWT_SECRET is missing!');
 }
 
+
 const connectDB = async (uri: string): Promise<void> => {
     await mongoose.connect(uri);
     console.log('Connected to mongoose');
 }
+
 
 const productSchema = new mongoose.Schema({
     name: { type: String, required: true },
@@ -41,6 +43,21 @@ const productSchema = new mongoose.Schema({
 
 const ProductModel = mongoose.model('Product', productSchema);
 
+
+
+const cartSchema = new mongoose.Schema({
+    userId: { type: String, required: true, unique: true },
+    items: [
+        {
+            productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+            quantity: { type: Number, required: true, min: 1 }
+        }
+    ]
+}, {
+    timestamps: true
+});
+
+const CartModel = mongoose.model('Cart', cartSchema);
 
 
 interface JwtPayload {
@@ -402,6 +419,33 @@ app.post('/wallet/deposit', authenticateToken, async (req, res) => {
         res.status(500).json({ message: 'Failed to deposit to wallet' });
     }
 })
+
+
+
+
+
+
+
+app.get('/cart', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const cart = await CartModel.findOne({ userId }).populate('items.productId');
+
+        if (!cart) {
+            return res.json({ userId, items: [] });
+        }
+
+        res.json(cart);
+    } catch (err) {
+        console.error('Error fetching cart in - GET/cart:', err);
+        res.status(500).json({ message: 'Failed to fetch cart' });
+    }
+});
 
 
 
