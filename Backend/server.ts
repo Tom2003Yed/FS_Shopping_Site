@@ -12,6 +12,8 @@ const app: Express = express();
 
 app.use(express.json());
 
+
+
 const mongoUri = process.env.MONGO_URI;
 if (!mongoUri) {
     throw new Error('MONGO_URI is missing!');
@@ -80,6 +82,8 @@ const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
     }
     next();
 };
+
+
 
 
 
@@ -334,6 +338,69 @@ app.post('/auth/login', async (req, res) => {
         console.error('Error in - POST/auth/login', err);
         res.status(500).json({ message: 'Failed to login user' });
     };
+})
+
+
+
+
+
+
+
+app.get('/wallet', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        };
+
+        const result = await usersPool.query(
+            'SELECT id, wallet_balance FROM users WHERE id = $1',
+            [userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        };
+
+        res.json({
+            userId: result.rows[0].id,
+            wallet_balance: Number(result.rows[0].wallet_balance)
+        });
+    } catch (err) {
+        console.error('Error fetching wallet in - GET/wallet:', err);
+        res.status(500).json({ message: 'Failed to fetch wallet balance' });
+    }
+})
+
+app.post('/wallet/deposit', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const result = await usersPool.query(
+            `UPDATE users
+            SET wallet_balance = wallet_balance + 100
+            WHERE id = $1
+            RETURNING id, wallet_balance`,
+            [userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        res.json({
+            userId: result.rows[0].id,
+            wallet_balance: Number(result.rows[0].wallet_balance)
+        });
+    } catch (err) {
+        console.error('Error depositing to wallet in - POST/wallet/deposit:', err);
+        res.status(500).json({ message: 'Failed to deposit to wallet' });
+    }
 })
 
 
