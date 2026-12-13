@@ -41,6 +41,19 @@ const ProductModel = mongoose.model('Product', productSchema);
 
 
 
+interface JwtPayload {
+    userId: string;
+    role: string;
+}
+
+declare global {
+    namespace Express {
+        interface Request {
+            user?: JwtPayload;
+        }
+    }
+}
+
 const authenticateToken = (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization;
     const token = authHeader && authHeader.startsWith('Bearer ')
@@ -52,7 +65,8 @@ const authenticateToken = (req: Request, res: Response, next: NextFunction) => {
     };
 
     try {
-        jwt.verify(token, JWT);
+        const decoded = jwt.verify(token, JWT) as JwtPayload;
+        req.user = decoded;
         next();
     } catch (err) {
         console.error('Error in authenticateToken function', err);
@@ -60,9 +74,16 @@ const authenticateToken = (req: Request, res: Response, next: NextFunction) => {
     };
 };
 
+const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
+    if (req.user?.role !== 'admin') {
+        return res.status(403).json({ message: 'Admin access required' });
+    }
+    next();
+};
 
 
-app.post('/products/group', authenticateToken, async (req, res) => {
+
+app.post('/products/group', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const products = req.body;
         if (!Array.isArray(products) || products.length === 0) {
@@ -76,7 +97,7 @@ app.post('/products/group', authenticateToken, async (req, res) => {
     }
 })
 
-app.post('/products', authenticateToken, async (req, res) => {
+app.post('/products', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const product = req.body;
         const newProduct = await ProductModel.create({
@@ -93,7 +114,7 @@ app.post('/products', authenticateToken, async (req, res) => {
     }
 })
 
-app.patch('/products/group', authenticateToken, async (req, res) => {
+app.patch('/products/group', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const { filter, update } = req.body;
 
@@ -119,7 +140,7 @@ app.patch('/products/group', authenticateToken, async (req, res) => {
     }
 })
 
-app.patch('/products/:id', authenticateToken, async (req, res) => {
+app.patch('/products/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
 
@@ -147,7 +168,7 @@ app.patch('/products/:id', authenticateToken, async (req, res) => {
     }
 })
 
-app.delete('/products/group', authenticateToken, async (req, res) => {
+app.delete('/products/group', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const { filter } = req.body;
         if (!filter || !Object.keys(filter).length) {
@@ -162,7 +183,7 @@ app.delete('/products/group', authenticateToken, async (req, res) => {
     }
 })
 
-app.delete('/products/:id', authenticateToken, async (req, res) => {
+app.delete('/products/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
 
