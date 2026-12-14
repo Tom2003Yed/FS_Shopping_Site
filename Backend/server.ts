@@ -447,6 +447,63 @@ app.get('/cart', authenticateToken, async (req, res) => {
     }
 });
 
+app.post('/cart/items', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const { productId, quantity = 1 } = req.body;
+
+        if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+            return res.status(400).json({ message: 'Valid productId is required' });
+        }
+
+        if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: 'Quantity must be an integer of at least 1' });
+        }
+
+        const product = await ProductModel.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        let cart = await CartModel.findOne({ userId });
+        if (!cart) {
+            cart = new CartModel({ userId, items: [] });
+        }
+
+        const existingItem = cart.items.find(
+            (item) => item.productId.toString() === productId
+        );
+
+        const newQuantity = existingItem ? existingItem.quantity + quantity : quantity;
+
+        if (newQuantity > product.stock) {
+            return res.status(400).json({ message: 'Requested quantity exceeds available stock' });
+        }
+
+        if (existingItem) {
+            existingItem.quantity = newQuantity;
+        } else {
+            cart.items.push({ productId, quantity }); // new item
+        }
+
+        await cart.save();
+        await cart.populate('items.productId');
+
+        res.json({
+            message: 'Success',
+            cart
+        });
+    } catch (err) {
+        console.error('Error adding item in - POST /cart/items:', err);
+        res.status(500).json({ message: 'Failed to add item to cart' });
+    }
+});
+
 
 
 const startServer = async (): Promise<void> => {
