@@ -504,6 +504,193 @@ app.post('/cart/items', authenticateToken, async (req, res) => {
     }
 });
 
+app.patch('/cart/items/:productId', authenticateToken, async (req, res) => {
+    try {
+        const { productId } = req.params;
+        if (typeof productId !== 'string' || !mongoose.Types.ObjectId.isValid(productId)) {
+            return res.status(400).json({ message: 'Valid productId is required' });
+        }
+
+        const { quantity } = req.body;
+        if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
+            return res.status(400).json({ message: 'Quantity must be an integer of at least 1' });
+        }
+
+        const userId = req.user?.userId;
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const existingProduct = await ProductModel.findById(productId);
+        if (!existingProduct) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        if (quantity > existingProduct.stock) {
+            return res.status(400).json({ message: 'Requested quantity exceeds available stock' });
+        }
+
+        const userCart = await CartModel.findOne({ userId });
+        if (!userCart) {
+            return res.status(404).json({ message: 'Cart not found' });
+        }
+
+        const foundItem = userCart.items.find(
+            (item) => item.productId.toString() === productId
+        );
+        if (!foundItem) {
+            return res.status(404).json({ message: 'Item not found in cart' });
+        }
+
+        foundItem.quantity = quantity;
+
+        await userCart.save();
+        await userCart.populate('items.productId');
+
+        res.json({
+            message: 'Item quantity updated',
+            cart: userCart,
+        });
+    } catch (err) {
+        console.error('Error updating item in - PATCH /cart/items/:productId:', err);
+        res.status(500).json({ message: 'Failed to update item on cart' });
+    }
+})
+
+app.delete('/cart/items/:productId', authenticateToken, async (req, res) => {
+    try {
+        const { productId } = req.params;
+        if (typeof productId !== 'string' || !mongoose.Types.ObjectId.isValid(productId)) {
+            return res.status(400).json({ message: 'Valid productId is required' });
+        }
+
+        const userId = req.user?.userId;
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const userCart = await CartModel.findOne({ userId });
+        if (!userCart) {
+            return res.status(404).json({ message: 'Cart not found' });
+        }
+
+        const itemExists = userCart.items.some(
+            (item) => item.productId.toString() === productId
+        );
+        if (!itemExists) {
+            return res.status(404).json({ message: 'Item not found in cart' });
+        }
+
+        userCart.items = userCart.items.filter(
+            (item) => item.productId.toString() !== productId
+        ) as typeof userCart.items; // from cartSchema
+
+        await userCart.save();
+        await userCart.populate('items.productId');
+
+        res.json({
+            message: 'Item removed from cart successfully',
+            cart: userCart,
+        });
+    } catch (err) {
+        console.error('Error removing item in - DELETE /cart/items/:productId:', err);
+        res.status(500).json({ message: 'Failed to remove item from cart' });
+    }
+});
+
+app.delete('/cart', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const userCart = await CartModel.findOne({ userId });
+        if (!userCart) {
+            return res.status(404).json({ message: 'Cart not found' });
+        }
+
+        userCart.items.splice(0);
+
+        await userCart.save();
+
+        res.json({
+            message: 'Cart cleared successfully',
+            cart: userCart
+        })
+    } catch (err) {
+        console.error('Error removing itemsin cart in - DELETE /cart:', err);
+        res.status(500).json({ message: 'Failed to empty cart' });
+    }
+})
+
+app.post('/cart/checkout', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const cart = await CartModel.findOne({ userId }).populate('items.productId');
+        if (!cart || cart.items.length === 0) {
+            return res.status(400).json({ message: 'Cart is empty' });
+        }
+
+        let totalAmount = 0;
+        for (const item of cart.items) {
+            const product = item.productId as any;
+            if (!product) {
+                return res.status(404).json({ message: 'Product not found' });
+            }
+            if (item.quantity > product.stock) {
+                return res.status(400).json({ message: 'Requested quantity exceeds available stock' });
+            }
+
+            totalAmount += product.price * item.quantity;
+        }
+
+        const userResult = await usersPool.query(
+            'SELECT id, wallet_balance FROM users WHERE id = $1',
+            [userId]
+        );
+        if (userResult.rows.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const currentBalance = Number(userResult.rows[0].wallet_balance);
+        if (currentBalance < totalAmount) {
+            return res.status(400).json({ message: 'Insufficient wallet balance' });
+        }
+
+        const updatedWallet = await usersPool.query(
+            `UPDATE users
+            SET wallet_balance = wallet_balance - $2
+            WHERE id = $1
+            RETURNING id, wallet_balance`,
+            [userId, totalAmount]
+        );
+
+        for (const item of cart.items) {
+            const product = item.productId as any;
+            await ProductModel.findByIdAndUpdate(
+                product._id,
+                { $inc: { stock: -item.quantity } }
+            );
+        }
+
+        cart.items.splice(0); // emptying the cart
+        await cart.save();
+
+        res.json({
+            message: 'Checkout completed successfully',
+            totalAmount,
+            remainingBalance: Number(updatedWallet.rows[0].wallet_balance)
+        });
+    } catch (err) {
+        console.error('Error checking out cart in - POST /cart/checkout:', err);
+        res.status(500).json({ message: 'Failed to checkout cart' });
+    }
+})
+
 
 
 const startServer = async (): Promise<void> => {
