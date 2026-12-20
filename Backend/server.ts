@@ -25,10 +25,12 @@ if (!JWT) {
 }
 
 
+
 const connectDB = async (uri: string): Promise<void> => {
     await mongoose.connect(uri);
     console.log('Connected to mongoose');
 }
+
 
 
 const productSchema = new mongoose.Schema({
@@ -60,6 +62,26 @@ const cartSchema = new mongoose.Schema({
 const CartModel = mongoose.model('Cart', cartSchema);
 
 
+
+const shoppingHistorySchema = new mongoose.Schema({
+    userId: { type: String, required: true },
+    items: [
+        {
+            productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+            name: { type: String, required: true },
+            priceAtPurchase: { type: Number, required: true },
+            quantity: { type: Number, required: true, min: 1 }
+        }
+    ],
+    totalAmount: { type: Number, required: true }
+}, {
+    timestamps: true
+});
+
+const ShoppingHistoryModel = mongoose.model('shoppingHistory', shoppingHistorySchema);
+
+
+
 interface JwtPayload {
     userId: string;
     role: string;
@@ -72,6 +94,8 @@ declare global {
         }
     }
 }
+
+
 
 const authenticateToken = (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization;
@@ -99,6 +123,8 @@ const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
     }
     next();
 };
+
+
 
 
 
@@ -677,8 +703,24 @@ app.post('/cart/checkout', authenticateToken, async (req, res) => {
             );
         }
 
+        const historyItems = cart.items.map((item) => {
+            const product = item.productId as any;
+            return {
+                productId: product._id,
+                name: product.name,
+                priceAtPurchase: product.price,
+                quantity: item.quantity
+            }
+        })
+
         cart.items.splice(0); // emptying the cart
         await cart.save();
+
+        await ShoppingHistoryModel.create({
+            userId,
+            items: historyItems,
+            totalAmount
+        });
 
         res.json({
             message: 'Checkout completed successfully',
@@ -688,6 +730,27 @@ app.post('/cart/checkout', authenticateToken, async (req, res) => {
     } catch (err) {
         console.error('Error checking out cart in - POST /cart/checkout:', err);
         res.status(500).json({ message: 'Failed to checkout cart' });
+    }
+})
+
+
+
+
+
+
+
+app.get('/shopping-history', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+        if (!userId) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        const history = await ShoppingHistoryModel.find({ userId }).sort({ createdAt: -1 });
+        res.json({ history });
+    } catch (err) {
+        console.error('Error fetching shopping history in - GET /shopping-history:', err);
+        res.status(500).json({ message: 'Failed to fetch shopping history' });
     }
 })
 
