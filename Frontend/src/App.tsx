@@ -1,10 +1,32 @@
-function App() {
+import { Routes, Route, Link } from 'react-router-dom';
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
+import CartPage from './pages/CartPage';
+import HistoryPage from './pages/HistoryPage';
+import AdminPage from './pages/AdminPage';
 
+function App() {
   return (
-    <>
-      <h1 className="text-5xl font-black tracking-tighter -rotate-2 skew-x-12 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-amber-300 bg-clip-text text-transparent drop-shadow-[0_10px_25px_rgba(217,70,239,0.55)] selection:bg-fuchsia-500 selection:text-white hover:rotate-1 hover:scale-105 transition-all duration-300">hello world</h1>
-    </>
-  )
+    <div className="min-h-screen bg-slate-950 text-white">
+      <nav className="flex items-center gap-6 border-b border-slate-800 px-6 py-4">
+        <Link to="/" className="font-semibold hover:text-cyan-400">Home</Link>
+        <Link to="/cart" className="hover:text-cyan-400">Cart</Link>
+        <Link to="/history" className="hover:text-cyan-400">Shopping History</Link>
+        <Link to="/admin" className="hover:text-cyan-400">Admin</Link>
+        <Link to="/login" className="ms-auto hover:text-cyan-400">Login</Link>
+      </nav>
+
+      <main className="p-6">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;
