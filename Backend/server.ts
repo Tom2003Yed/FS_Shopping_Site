@@ -370,7 +370,7 @@ app.post('/auth/login', async (req, res) => {
             { expiresIn: '1d' }
         );
 
-        const { password_hash, ...safeUser } = user;
+        const { password_hash, ...safeUser } = user; // named "safeUser" only to separate "password_hash"
 
         res.json({
             message: 'Login successful',
