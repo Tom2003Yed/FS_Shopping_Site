@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { type Product } from "../types/models"
-import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 
 function HomePage() {
 
@@ -11,8 +11,8 @@ function HomePage() {
   const [cartMessage, setCartMessage] = useState<string | null>(null);
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
 
-  const { addItem } = useCart();
   const { isAuthenticated } = useAuth();
+  const { addItem } = useCart();
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -67,6 +67,7 @@ function HomePage() {
           <button
             onClick={() => handleAddToCart(product._id)}
             disabled={!isAuthenticated || product.stock <= 0}
+            className="bg-cyan-500 px-3 py-1 text-black disabled:cursor-not-allowed disabled:bg-red-900 disabled:text-red-200 disabled:opacity-70"
           >
             {product.stock <= 0
               ? "Out of stock"
