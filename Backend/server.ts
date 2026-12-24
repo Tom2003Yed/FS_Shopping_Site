@@ -4,6 +4,7 @@ import dotenv from 'dotenv'
 import { checkPostgresConnection, usersPool } from './postgres';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import cors from 'cors';
 
 dotenv.config();
 
@@ -11,6 +12,10 @@ const PORT = process.env.PORT || 3000;
 const app: Express = express();
 
 app.use(express.json());
+
+app.use(cors({
+    origin: 'http://localhost:5173',
+}));
 
 
 
