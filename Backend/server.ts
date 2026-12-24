@@ -706,7 +706,7 @@ app.post('/cart/checkout', authenticateToken, async (req, res) => {
                 product._id,
                 { $inc: { stock: -item.quantity } }
             );
-        }
+        } // (Updating products collection)
 
         const historyItems = cart.items.map((item) => {
             const product = item.productId as any;

@@ -11,7 +11,7 @@ function HomePage() {
   const [cartMessage, setCartMessage] = useState<string | null>(null);
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { addItem } = useCart();
 
   useEffect(() => {
@@ -59,6 +59,7 @@ function HomePage() {
 
   return (
     <div>
+      {user && <p>Welcome, {user.email}</p>}
       {cartMessage && <p>{cartMessage}</p>}
       {products.map((product) => (
         <div key={product._id}>
