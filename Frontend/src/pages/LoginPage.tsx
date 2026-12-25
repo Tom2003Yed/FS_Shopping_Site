@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, type SubmitEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function LoginPage() {
@@ -13,7 +13,7 @@ function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent) => {
     e.preventDefault();
     setError(null);
     setIsSubmitting(true);
@@ -47,6 +47,7 @@ function LoginPage() {
         {isSubmitting ? "Logging in..." : "Login"}
       </button>
       {error && <p>{error}</p>}
+      <Link to="/register">Register</Link>
     </form>
   );
 }
