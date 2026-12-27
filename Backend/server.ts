@@ -54,6 +54,7 @@ const ProductModel = mongoose.model('Product', productSchema);
 
 const cartSchema = new mongoose.Schema({
     userId: { type: String, required: true, unique: true },
+    userEmail: String,
     items: [
         {
             productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
@@ -70,6 +71,7 @@ const CartModel = mongoose.model('Cart', cartSchema);
 
 const shoppingHistorySchema = new mongoose.Schema({
     userId: { type: String, required: true },
+    userEmail: String,
     items: [
         {
             productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
@@ -502,11 +504,8 @@ app.post('/cart/items', authenticateToken, async (req, res) => {
         }
 
         let cart = await CartModel.findOne({ userId });
-        if (!cart) {
-            cart = new CartModel({ userId, items: [] });
-        }
 
-        const existingItem = cart.items.find(
+        const existingItem = cart?.items.find(
             (item) => item.productId.toString() === productId
         );
 
@@ -514,6 +513,21 @@ app.post('/cart/items', authenticateToken, async (req, res) => {
 
         if (newQuantity > product.stock) {
             return res.status(400).json({ message: 'Requested quantity exceeds available stock' });
+        }
+
+        const { rows } = await usersPool.query(
+            'SELECT email FROM users WHERE id = $1',
+            [userId]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const userEmail = rows[0].email;
+
+        if (!cart) {
+            cart = new CartModel({ userId, userEmail, items: [] });
         }
 
         if (existingItem) {
@@ -680,7 +694,7 @@ app.post('/cart/checkout', authenticateToken, async (req, res) => {
         }
 
         const userResult = await usersPool.query(
-            'SELECT id, wallet_balance FROM users WHERE id = $1',
+            'SELECT id,email, wallet_balance FROM users WHERE id = $1',
             [userId]
         );
         if (userResult.rows.length === 0) {
@@ -723,6 +737,7 @@ app.post('/cart/checkout', authenticateToken, async (req, res) => {
 
         await ShoppingHistoryModel.create({
             userId,
+            userEmail: userResult.rows[0].email,
             items: historyItems,
             totalAmount
         });
