@@ -8,13 +8,13 @@ import RegisterPage from './pages/RegisterPage';
 
 function App() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <nav className="flex items-center gap-6 border-b border-slate-800 px-6 py-4">
-        <Link to="/" className="font-semibold hover:text-cyan-400">Home</Link>
-        <Link to="/cart" className="hover:text-cyan-400">Cart</Link>
-        <Link to="/history" className="hover:text-cyan-400">Shopping History</Link>
-        <Link to="/admin" className="hover:text-cyan-400">Admin</Link>
-        <Link to="/login" className="ms-auto hover:text-cyan-400">Login</Link>
+    <div className="min-h-screen bg-slate-950 text-slate-800">
+      <nav className="flex flex-wrap items-center gap-6 border-b border-slate-200 bg-white px-6 py-4 shadow-sm">
+        <Link to="/" className="text-sm font-semibold text-slate-900 transition hover:text-slate-600">Home</Link>
+        <Link to="/cart" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Cart</Link>
+        <Link to="/history" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Shopping History</Link>
+        <Link to="/admin" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Admin</Link>
+        <Link to="/login" className="ms-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900">Login</Link>
       </nav>
 
       <main className="p-6">
