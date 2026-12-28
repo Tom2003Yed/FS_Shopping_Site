@@ -155,32 +155,33 @@ function AdminPage() {
   };
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <div className="mx-auto max-w-5xl p-6 text-sm text-slate-500">Loading...</div>;
   }
 
   if (!isAuthenticated) {
-    return <div>Please log in to access the admin page.</div>;
+    return <div className="mx-auto max-w-5xl p-6 text-sm text-slate-600">Please log in to access the admin page.</div>;
   }
 
   if (!isAdmin) {
-    return <div>Admin access required.</div>;
+    return <div className="mx-auto max-w-5xl p-6 text-sm text-rose-700">Admin access required.</div>;
   }
 
   return (
-    <div>
-      <h1>AdminPage</h1>
-      {isFetching && <p>Loading products...</p>}
-      {error && <p>{error}</p>}
-      {!isFetching && !error && <p>Products loaded: {products.length}</p>}
-      {submitError && <p>{submitError}</p>}
+    <div className="mx-auto max-w-5xl space-y-5 p-6 text-slate-800">
+      <h1 className="text-xl font-semibold text-slate-900">AdminPage</h1>
+      {isFetching && <p className="text-sm text-slate-500">Loading products...</p>}
+      {error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{error}</p>}
+      {!isFetching && !error && <p className="text-sm text-slate-600">Products loaded: {products.length}</p>}
+      {submitError && <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{submitError}</p>}
 
-      <form onSubmit={handleCreate}>
+      <form onSubmit={handleCreate} className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Name"
           required
+          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:bg-white focus:outline-none"
         />
         <input
           type="text"
@@ -188,6 +189,7 @@ function AdminPage() {
           onChange={(e) => setCategory(e.target.value)}
           placeholder="Category"
           required
+          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:bg-white focus:outline-none"
         />
         <input
           type="number"
@@ -196,6 +198,7 @@ function AdminPage() {
           placeholder="Price"
           min="0"
           required
+          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:bg-white focus:outline-none"
         />
         <input
           type="number"
@@ -205,6 +208,7 @@ function AdminPage() {
           min="0"
           step="1"
           required
+          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:bg-white focus:outline-none"
         />
         <input
           type="text"
@@ -212,27 +216,34 @@ function AdminPage() {
           onChange={(e) => setImageUrl(e.target.value)}
           placeholder="Image URL"
           required
+          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:bg-white focus:outline-none"
         />
-        <button type="submit" disabled={isSubmitting}>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="rounded-lg bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-50 transition hover:bg-slate-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+        >
           {isSubmitting ? 'Creating...' : 'Create Product'}
         </button>
       </form>
-      <ul>
+      <ul className="space-y-2.5">
         {products.map((product) => (
-          <li key={product._id}>
+          <li key={product._id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             {editingProductId === product._id ? (
-              <form onSubmit={(e) => handleUpdate(e, product._id)}>
+              <form onSubmit={(e) => handleUpdate(e, product._id)} className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
                   required
+                  className="min-w-36 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:bg-white focus:outline-none"
                 />
                 <input
                   type="text"
                   value={editForm.category}
                   onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
                   required
+                  className="min-w-32 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:bg-white focus:outline-none"
                 />
                 <input
                   type="number"
@@ -240,6 +251,7 @@ function AdminPage() {
                   onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
                   min="0"
                   required
+                  className="w-24 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:bg-white focus:outline-none"
                 />
                 <input
                   type="number"
@@ -248,38 +260,54 @@ function AdminPage() {
                   min="0"
                   step="1"
                   required
+                  className="w-24 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:bg-white focus:outline-none"
                 />
                 <input
                   type="text"
                   value={editForm.imageUrl}
                   onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
                   required
+                  className="min-w-40 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:bg-white focus:outline-none"
                 />
-                <button type="submit" disabled={isSubmitting}>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-50 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
                   Save
                 </button>
-                <button type="button" onClick={() => setEditingProductId(null)}>
+                <button
+                  type="button"
+                  onClick={() => setEditingProductId(null)}
+                  className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+                >
                   Cancel
                 </button>
               </form>
             ) : (
-              <>
-                {product.name} — {product.category} — ${product.price} (Stock: {product.stock})
-                <button
-                  type="button"
-                  onClick={() => startEdit(product)}
-                  disabled={isSubmitting}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(product._id)}
-                  disabled={isSubmitting}
-                >
-                  Delete
-                </button>
-              </>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-sm text-slate-700">
+                  {product.name} — {product.category} — ${product.price} (Stock: {product.stock})
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(product)}
+                    disabled={isSubmitting}
+                    className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(product._id)}
+                    disabled={isSubmitting}
+                    className="rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-1.5 text-sm font-medium text-rose-700 transition hover:bg-rose-100/80 active:scale-[1.03] active:bg-rose-200/80 active:text-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
             )}
           </li>
         ))}
