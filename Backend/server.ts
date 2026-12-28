@@ -557,6 +557,7 @@ app.patch('/cart/items/:productId', authenticateToken, async (req, res) => {
         }
 
         const { quantity } = req.body;
+
         if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
             return res.status(400).json({ message: 'Quantity must be an integer of at least 1' });
         }
@@ -570,9 +571,6 @@ app.patch('/cart/items/:productId', authenticateToken, async (req, res) => {
         if (!existingProduct) {
             return res.status(404).json({ message: 'Product not found' });
         }
-        if (quantity > existingProduct.stock) {
-            return res.status(400).json({ message: 'Requested quantity exceeds available stock' });
-        }
 
         const userCart = await CartModel.findOne({ userId });
         if (!userCart) {
@@ -584,6 +582,10 @@ app.patch('/cart/items/:productId', authenticateToken, async (req, res) => {
         );
         if (!foundItem) {
             return res.status(404).json({ message: 'Item not found in cart' });
+        }
+
+        if (quantity > foundItem.quantity && quantity > existingProduct.stock) {
+            return res.status(400).json({ message: 'Requested quantity exceeds available stock' });
         }
 
         foundItem.quantity = quantity;

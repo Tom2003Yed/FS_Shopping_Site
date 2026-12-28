@@ -64,7 +64,7 @@ function HomePage() {
       {products.map((product) => (
         <div key={product._id}>
           <h3>{product.name}</h3>
-          <p>{product.price}</p>
+          <p>{product.price}$</p>
           <button
             onClick={() => handleAddToCart(product._id)}
             disabled={!isAuthenticated || product.stock <= 0}

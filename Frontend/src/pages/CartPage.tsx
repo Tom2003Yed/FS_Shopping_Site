@@ -37,6 +37,18 @@ function CartPage() {
     }
   };
 
+  const handleUpdateQuantity = async (productId: string, quantity: number) => {
+    setCheckoutError(null);
+    setCheckoutMessage(null);
+    try {
+      await updateQuantity(productId, quantity);
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error ? err.message : "Failed to update quantity"
+      );
+    }
+  };
+
   if (!isAuthenticated) {
     return <div>Please log in to view your cart.</div>;
   }
@@ -62,16 +74,16 @@ function CartPage() {
       {items.map((item) => (
         <div key={item.productId._id}>
           <h3>{item.productId.name}</h3>
-          <p>{item.productId.price}</p>
-          <p>Qty: {item.quantity}</p>
+          <p>{item.productId.price}$</p>
+          <p>Quantity: {item.quantity}</p>
           <button
-            onClick={() => updateQuantity(item.productId._id, item.quantity - 1)}
+            onClick={() => handleUpdateQuantity(item.productId._id, item.quantity - 1)}
             disabled={item.quantity <= 1 || isCheckingOut}
           >
             -
           </button>
           <button
-            onClick={() => updateQuantity(item.productId._id, item.quantity + 1)}
+            onClick={() => handleUpdateQuantity(item.productId._id, item.quantity + 1)}
             disabled={isCheckingOut}
           >
             +
