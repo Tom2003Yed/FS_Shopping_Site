@@ -1,4 +1,4 @@
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, useNavigate } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import CartPage from './pages/CartPage';
@@ -6,8 +6,19 @@ import HistoryPage from './pages/HistoryPage';
 import AdminPage from './pages/AdminPage';
 import RegisterPage from './pages/RegisterPage';
 import CategoryPage from './pages/CategoryPage';
+import { useAuth } from './context/AuthContext';
+
 
 function App() {
+
+  const navigate = useNavigate();
+  const { isAuthenticated, logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-800">
       <nav className="flex flex-wrap items-center gap-6 border-b border-slate-200 bg-white px-6 py-4 shadow-sm">
@@ -15,7 +26,22 @@ function App() {
         <Link to="/cart" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Cart</Link>
         <Link to="/history" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Shopping History</Link>
         <Link to="/admin" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Admin</Link>
-        <Link to="/login" className="ms-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900">Login</Link>
+        {isAuthenticated ? (
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="ms-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            Logout
+          </button>
+        ) : (
+          <Link
+            to="/login"
+            className="ms-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            Login
+          </Link>
+        )}
       </nav>
 
       <main className="p-6">
