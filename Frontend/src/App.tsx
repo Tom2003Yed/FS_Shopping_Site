@@ -5,6 +5,7 @@ import CartPage from './pages/CartPage';
 import HistoryPage from './pages/HistoryPage';
 import AdminPage from './pages/AdminPage';
 import RegisterPage from './pages/RegisterPage';
+import CategoryPage from './pages/CategoryPage';
 
 function App() {
   return (
@@ -20,6 +21,10 @@ function App() {
       <main className="p-6">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/milk" element={<CategoryPage category="milk" />} />
+          <Route path="/meat" element={<CategoryPage category="meat" />} />
+          <Route path="/vegetables" element={<CategoryPage category="vegetables" />} />
+          <Route path="/fruits" element={<CategoryPage category="fruits" />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/cart" element={<CartPage />} />
