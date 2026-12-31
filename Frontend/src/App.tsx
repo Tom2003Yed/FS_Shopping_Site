@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { Routes, Route, Link, useNavigate, Navigate } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import CartPage from './pages/CartPage';
@@ -11,7 +11,7 @@ import { useAuth } from './context/AuthContext';
 
 function App() {
   const navigate = useNavigate();
-  const { isAuthenticated, logout, sessionExpired } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading, logout, sessionExpired } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -30,7 +30,9 @@ function App() {
         <Link to="/" className="text-sm font-semibold text-slate-900 transition hover:text-slate-600">Home</Link>
         <Link to="/cart" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Cart</Link>
         <Link to="/history" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Shopping History</Link>
-        <Link to="/admin" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Admin</Link>
+        {isAuthenticated && isAdmin && (
+          <Link to="/admin" className="text-sm font-medium text-slate-600 transition hover:text-slate-900">Admin</Link>
+        )}
         {isAuthenticated ? (
           <button
             type="button"
@@ -60,7 +62,13 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/history" element={<HistoryPage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={
+            isLoading ? null : isAuthenticated && isAdmin ? (
+              <AdminPage />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } />
         </Routes>
       </main>
     </div>
