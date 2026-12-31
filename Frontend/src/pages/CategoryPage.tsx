@@ -40,24 +40,40 @@ function CategoryPage({ category }: CategoryPageProps) {
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [cartMessage, setCartMessage] = useState<string | null>(null);
-    const [addedProductId, setAddedProductId] = useState<string | null>(null);
+    const [pendingProductId, setPendingProductId] = useState<string | null>(null);
 
     const { isAuthenticated, user } = useAuth();
-    const { addItem } = useCart();
+    const { items, addItem, updateQuantity, removeItem } = useCart();
 
     const handleAddToCart = async (productId: string) => {
         setCartMessage(null);
-        setAddedProductId(null);
         if (!isAuthenticated) {
             setCartMessage("Please log in to add items to your cart.");
             return;
         }
+        setPendingProductId(productId);
         try {
-            await addItem(productId);
-            setAddedProductId(productId);
-            setTimeout(() => setAddedProductId(null), 2000);
+            await addItem(productId, 1);
         } catch (err) {
             setCartMessage(err instanceof Error ? err.message : "Failed to add item to cart.");
+        } finally {
+            setPendingProductId(null);
+        }
+    };
+
+    const handleChangeQuantity = async (productId: string, nextQuantity: number) => {
+        setCartMessage(null);
+        setPendingProductId(productId);
+        try {
+            if (nextQuantity <= 0) {
+                await removeItem(productId);
+            } else {
+                await updateQuantity(productId, nextQuantity);
+            }
+        } catch (err) {
+            setCartMessage(err instanceof Error ? err.message : "Failed to update quantity.");
+        } finally {
+            setPendingProductId(null);
         }
     };
 
@@ -111,9 +127,59 @@ function CategoryPage({ category }: CategoryPageProps) {
                             <h3 className="text-base font-medium text-slate-900">{product.name}</h3>
                             <p className="mt-1 text-sm text-slate-600">{product.price}$</p>
                         </div>
-                        <button onClick={() => handleAddToCart(product._id)} disabled={!isAuthenticated || product.stock <= 0} className="mt-4 rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-50 transition hover:bg-slate-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-rose-50 disabled:text-rose-700 disabled:opacity-80">
-                            {product.stock <= 0 ? "Out of stock" : addedProductId === product._id ? "Added!" : "Add to cart"}
-                        </button>
+                        {(() => {
+                            const cartItem = items.find((item) => item.productId?._id === product._id);
+                            const isBusy = pendingProductId === product._id;
+
+                            if (!cartItem) {
+                                return (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleAddToCart(product._id)}
+                                        disabled={!isAuthenticated || product.stock <= 0 || isBusy}
+                                        className="mt-4 rounded-lg bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-50 transition hover:bg-slate-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-rose-50 disabled:text-rose-700 disabled:opacity-80"
+                                    >
+                                        {product.stock <= 0 ? "Out of stock" : "Add to cart"}
+                                    </button>
+                                );
+                            }
+
+                            return (
+                                <div className="mt-4 flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleChangeQuantity(product._id, cartItem.quantity - 1)}
+                                        disabled={isBusy}
+                                        className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        -
+                                    </button>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={product.stock}
+                                        key={cartItem.quantity}
+                                        defaultValue={cartItem.quantity}
+                                        disabled={isBusy}
+                                        onBlur={(e) => {
+                                            const parsed = Number(e.target.value);
+                                            if (Number.isNaN(parsed)) return;
+                                            const clamped = Math.min(Math.max(0, Math.trunc(parsed)), product.stock);
+                                            handleChangeQuantity(product._id, clamped); // clamped = requested-quantity
+                                        }}
+                                        className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleChangeQuantity(product._id, cartItem.quantity + 1)}
+                                        disabled={isBusy || cartItem.quantity >= product.stock}
+                                        className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        +
+                                    </button>
+                                </div>
+                            );
+                        })()}
                     </div>
                 ))}
             </div>

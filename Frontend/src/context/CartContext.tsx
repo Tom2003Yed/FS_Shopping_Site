@@ -45,7 +45,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 headers: { Authorization: `Bearer ${token}` },
             });
             throwIfUnauthorized(res, handleUnauthorized);
-            const data = await res.json();
+            const data = await res.json(); // data = cart
             if (!res.ok) {
                 throw new Error(data.message || 'Failed to fetch cart');
             }
