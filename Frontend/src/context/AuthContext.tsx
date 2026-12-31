@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { User } from '../types/models';
 
 interface AuthContextType {
@@ -11,6 +11,9 @@ interface AuthContextType {
     register: (email: string, password: string) => Promise<void>;
     logout: () => void;
     refreshWallet: () => Promise<void>;
+    sessionExpired: boolean;
+    clearSessionExpired: () => void;
+    handleUnauthorized: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -19,6 +22,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [token, setToken] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [sessionExpired, setSessionExpired] = useState<boolean>(false);
+
+    const clearAuth = useCallback((expired: boolean) => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setToken(null);
+        setUser(null);
+        setSessionExpired(expired);
+    }, []);
+
+    const logout = useCallback(() => {
+        clearAuth(false);
+    }, [clearAuth]);
+
+    const handleUnauthorized = useCallback(() => {
+        clearAuth(true);
+    }, [clearAuth]);
 
     useEffect(() => {
         const savedToken = localStorage.getItem('token');
@@ -37,7 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             fetch('http://localhost:3000/wallet', {
                 headers: { Authorization: `Bearer ${savedToken}` },
             })
-                .then((res) => (res.ok ? res.json() : null))
+                .then((res) => {
+                    if (res.status === 401) {
+                        handleUnauthorized();
+                        return null;
+                    }
+                    return res.ok ? res.json() : null;
+                })
                 .then((data) => {
                     if (data && typeof data.wallet_balance === 'number') {
                         const syncedUser: User = {
@@ -51,13 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 .catch((err) => console.error('Wallet sync failed:', err))
                 .finally(() => setIsLoading(false));
         } catch {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            setToken(null);
-            setUser(null);
-            setIsLoading(false);
+            clearAuth(false);
         }
-    }, []);
+    }, [handleUnauthorized, clearAuth]);
 
     const login = async (email: string, password: string) => {
         const res = await fetch('http://localhost:3000/auth/login', {
@@ -75,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('user', JSON.stringify(data.user));
         setToken(data.token);
         setUser(data.user);
+        setSessionExpired(false);
     };
 
     const register = async (email: string, password: string) => {
@@ -90,19 +113,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    const logout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        setToken(null);
-        setUser(null);
-    };
-
     const refreshWallet = async () => {
         if (!token || !user) return;
 
         const res = await fetch('http://localhost:3000/wallet', {
             headers: { Authorization: `Bearer ${token}` },
         });
+
+        if (res.status === 401) {
+            handleUnauthorized();
+            throw new Error('Session expired. Please log in again.');
+        }
 
         const data = await res.json();
         if (!res.ok) {
@@ -113,6 +134,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
+    };
+
+    const clearSessionExpired = () => {
+        setSessionExpired(false);
     };
 
     const isAuthenticated = Boolean(token && user); // as long as the two of them are true = "isAuthenticated" is true
@@ -130,6 +155,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 register,
                 logout,
                 refreshWallet,
+                sessionExpired,
+                clearSessionExpired,
+                handleUnauthorized
             }}
         >
             {children}

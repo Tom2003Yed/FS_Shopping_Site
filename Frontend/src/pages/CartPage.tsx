@@ -4,7 +4,7 @@ import { useState } from "react";
 
 function CartPage() {
 
-  const { isAuthenticated, token, refreshWallet, user } = useAuth();
+  const { isAuthenticated, token, refreshWallet, user, handleUnauthorized } = useAuth();
   const { items, isLoading, totalItems, totalPrice, updateQuantity, removeItem, clearCart, fetchCart } = useCart();
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
@@ -24,6 +24,10 @@ function CartPage() {
           Authorization: `Bearer ${token}`,
         },
       });
+      if (res.status === 401) {
+        handleUnauthorized();
+        throw new Error("Session expired. Please log in again.");
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || "Checkout failed");
@@ -136,4 +140,4 @@ function CartPage() {
   )
 }
 
-export default CartPage
+export default CartPage;

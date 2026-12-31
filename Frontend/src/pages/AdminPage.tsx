@@ -4,7 +4,7 @@ import type { Product } from '../types/models';
 
 function AdminPage() {
 
-  const { isAuthenticated, isAdmin, isLoading, token } = useAuth();
+  const { isAuthenticated, isAdmin, isLoading, token, handleUnauthorized } = useAuth();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [isFetching, setIsFetching] = useState<boolean>(false);
@@ -70,6 +70,10 @@ function AdminPage() {
           imageUrl,
         }),
       });
+      if (res.status === 401) {
+        handleUnauthorized();
+        throw new Error('Session expired. Please log in again.');
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || 'Failed to create product');
@@ -97,6 +101,10 @@ function AdminPage() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
+      if (res.status === 401) {
+        handleUnauthorized();
+        throw new Error('Session expired. Please log in again.');
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || 'Failed to delete product');
@@ -141,6 +149,10 @@ function AdminPage() {
           imageUrl: editForm.imageUrl,
         }),
       });
+      if (res.status === 401) {
+        handleUnauthorized();
+        throw new Error('Session expired. Please log in again.');
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || 'Failed to update product');
@@ -316,4 +328,4 @@ function AdminPage() {
   );
 }
 
-export default AdminPage
+export default AdminPage;

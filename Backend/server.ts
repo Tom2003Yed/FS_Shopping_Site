@@ -374,7 +374,7 @@ app.post('/auth/login', async (req, res) => {
         const token = jwt.sign(
             { userId: user.id, role: user.role },
             JWT,
-            { expiresIn: '1d' }
+            { expiresIn: '1h' }
         );
 
         const { password_hash, ...safeUser } = user; // named "safeUser" only to separate "password_hash"

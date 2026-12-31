@@ -3,14 +3,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function LoginPage() {
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, sessionExpired, clearSessionExpired } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: SubmitEvent) => {
@@ -19,6 +18,7 @@ function LoginPage() {
     setIsSubmitting(true);
     try {
       await login(email, password);
+      clearSessionExpired();
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
@@ -30,6 +30,18 @@ function LoginPage() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md items-center p-6 text-slate-800">
       <form onSubmit={handleSubmit} className="w-full space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        {sessionExpired && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm text-amber-800">
+            <span>Session expired. Please log in again.</span>
+            <button
+              type="button"
+              onClick={clearSessionExpired}
+              className="text-xs font-medium underline hover:text-amber-950"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         <input
           type="email"
           value={email}
@@ -62,4 +74,4 @@ function LoginPage() {
   );
 }
 
-export default LoginPage
+export default LoginPage;

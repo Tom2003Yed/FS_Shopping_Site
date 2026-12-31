@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 
 function HistoryPage() {
 
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, handleUnauthorized } = useAuth();
 
   const [history, setHistory] = useState<ShoppingHistoryRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -28,6 +28,11 @@ function HistoryPage() {
           },
         });
 
+        if (res.status === 401) {
+          handleUnauthorized();
+          throw new Error("Session expired. Please log in again.");
+        }
+
         if (!res.ok) {
           throw new Error("Failed to fetch shopping history");
         }
@@ -42,8 +47,7 @@ function HistoryPage() {
     };
 
     fetchHistory();
-  }, [isAuthenticated, token]);
-
+  }, [isAuthenticated, token, handleUnauthorized]);
 
   if (!isAuthenticated) {
     return <div className="mx-auto max-w-4xl p-6 text-sm text-slate-600">Please log in to view your shopping history.</div>;
@@ -85,4 +89,4 @@ function HistoryPage() {
   );
 }
 
-export default HistoryPage
+export default HistoryPage;

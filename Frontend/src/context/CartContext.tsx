@@ -22,9 +22,16 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-    const { token, isAuthenticated } = useAuth();
+    const { token, isAuthenticated, handleUnauthorized } = useAuth();
     const [items, setItems] = useState<CartItem[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+
+    function throwIfUnauthorized(res: Response, onUnauthorized: () => void) {
+        if (res.status === 401) {
+            onUnauthorized();
+            throw new Error('Session expired. Please log in again.');
+        }
+    }
 
     const fetchCart = useCallback(async () => {
         if (!token || !isAuthenticated) {
@@ -37,6 +44,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             const res = await fetch('http://localhost:3000/cart', {
                 headers: { Authorization: `Bearer ${token}` },
             });
+            throwIfUnauthorized(res, handleUnauthorized);
             const data = await res.json();
             if (!res.ok) {
                 throw new Error(data.message || 'Failed to fetch cart');
@@ -47,7 +55,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         } finally {
             setIsLoading(false);
         }
-    }, [token, isAuthenticated]);
+    }, [token, isAuthenticated, handleUnauthorized]);
 
     useEffect(() => {
         fetchCart();
@@ -71,6 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     },
                     body: JSON.stringify({ productId, quantity }),
                 });
+                throwIfUnauthorized(res, handleUnauthorized);
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(data.message || 'Failed to add item');
@@ -80,7 +89,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 setIsLoading(false);
             }
         },
-        [token]
+        [token, handleUnauthorized]
     );
 
     const updateQuantity = useCallback(
@@ -96,6 +105,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     },
                     body: JSON.stringify({ quantity }),
                 });
+                throwIfUnauthorized(res, handleUnauthorized);
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(data.message || 'Failed to update quantity');
@@ -105,7 +115,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 setIsLoading(false);
             }
         },
-        [token]
+        [token, handleUnauthorized]
     );
 
     const removeItem = useCallback(
@@ -117,6 +127,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                     method: 'DELETE',
                     headers: { Authorization: `Bearer ${token}` },
                 });
+                throwIfUnauthorized(res, handleUnauthorized);
                 const data = await res.json();
                 if (!res.ok) {
                     throw new Error(data.message || 'Failed to remove item');
@@ -126,7 +137,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 setIsLoading(false);
             }
         },
-        [token]
+        [token, handleUnauthorized]
     );
 
     const clearCart = useCallback(async () => {
@@ -137,6 +148,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 method: 'DELETE',
                 headers: { Authorization: `Bearer ${token}` },
             });
+            throwIfUnauthorized(res, handleUnauthorized);
             const data = await res.json();
             if (!res.ok) {
                 throw new Error(data.message || 'Failed to clear cart');
@@ -145,7 +157,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         } finally {
             setIsLoading(false);
         }
-    }, [token]);
+    }, [token, handleUnauthorized]);
 
     return (
         <CartContext.Provider

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, Link, useNavigate } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
@@ -8,16 +9,20 @@ import RegisterPage from './pages/RegisterPage';
 import CategoryPage from './pages/CategoryPage';
 import { useAuth } from './context/AuthContext';
 
-
 function App() {
-
   const navigate = useNavigate();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, sessionExpired } = useAuth();
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
+
+  useEffect(() => {
+    if (sessionExpired) {
+      navigate('/login');
+    }
+  }, [sessionExpired, navigate]);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-800">
