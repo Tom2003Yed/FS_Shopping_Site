@@ -12,8 +12,6 @@ function HistoryPage() {
 
   useEffect(() => {
     if (!isAuthenticated || !token) {
-      setHistory([]);
-      setIsLoading(false);
       return;
     }
 
@@ -49,6 +47,8 @@ function HistoryPage() {
     fetchHistory();
   }, [isAuthenticated, token, handleUnauthorized]);
 
+  const visibleHistory = isAuthenticated && token ? history : [];
+
   if (!isAuthenticated) {
     return <div className="mx-auto max-w-4xl p-6 text-sm text-slate-600">Please log in to view your shopping history.</div>;
   }
@@ -61,7 +61,7 @@ function HistoryPage() {
     return <div className="mx-auto max-w-4xl p-6 text-sm text-rose-700">{error}</div>;
   }
 
-  if (history.length === 0) {
+  if (visibleHistory.length === 0) {
     return <div className="mx-auto max-w-4xl p-6 text-sm text-slate-600">No shopping history found.</div>;
   }
 
@@ -69,7 +69,7 @@ function HistoryPage() {
     <div className="mx-auto max-w-4xl space-y-5 p-6 text-slate-800">
       <h1 className="text-xl font-semibold text-slate-900">Shopping History</h1>
       <div className="space-y-4">
-        {history.map((record) => (
+        {visibleHistory.map((record) => (
           <div key={record._id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 text-sm">
               <p className="text-slate-600">Date: {new Date(record.createdAt).toLocaleString()}</p>
