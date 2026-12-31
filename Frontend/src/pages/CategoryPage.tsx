@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom';
 import type { Product } from '../types/models';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +9,31 @@ type Category = "milk" | "meat" | "vegetables" | "fruits";
 type CategoryPageProps = {
     category: Category;
 };
+
+function BackToHomeLink() {
+    return (
+        <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+                aria-hidden="true"
+            >
+                <path d="M19 12H5" />
+                <path d="M12 19l-7-7 7-7" />
+            </svg>
+            <span>BACK</span>
+        </Link>
+    );
+}
 
 function CategoryPage({ category }: CategoryPageProps) {
     const [products, setProducts] = useState<Product[]>([]);
@@ -52,12 +78,30 @@ function CategoryPage({ category }: CategoryPageProps) {
         fetchProducts();
     }, [category]);
 
-    if (isLoading) return <div className="mx-auto max-w-5xl p-6 text-sm text-slate-500">Loading...</div>;
-    if (error) return <div className="mx-auto max-w-5xl p-6 text-sm text-rose-700">{error}</div>;
+    if (isLoading) {
+        return (
+            <div className="mx-auto max-w-5xl space-y-4 p-6 text-sm text-slate-500">
+                <BackToHomeLink />
+                <div>Loading...</div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="mx-auto max-w-5xl space-y-4 p-6 text-sm text-rose-700">
+                <BackToHomeLink />
+                <div>{error}</div>
+            </div>
+        );
+    }
 
     return (
         <div className="mx-auto max-w-5xl space-y-5 p-6 text-slate-800">
-            {user && <p className="text-sm text-slate-600">Welcome, {user.email}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <BackToHomeLink />
+                {user && <p className="text-sm text-slate-600">Welcome, {user.email}</p>}
+            </div>
             {cartMessage && <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700">{cartMessage}</p>}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {products.map((product) => (
